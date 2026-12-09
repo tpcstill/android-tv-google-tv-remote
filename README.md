@@ -2,55 +2,44 @@
 
 Android app that turns your phone into a remote control for Chromecast with Google TV, Google TV, and Android TV devices.
 
+**Layout reference:** The UI is designed to match the provided remote control mockup (device dropdown at top, central D-pad, volume/channel, pinned favorite apps at bottom).
+
 ## Features
-- Device discovery (mDNS / NSD)
+- Automatic device discovery via NSD (`_androidtvremote2._tcp`)
+- Select and save devices (persist with DataStore)
+- Dropdown at top to switch between saved devices
+- Volume, channel, power, D-pad, media controls
+- Pin favorite Google TV apps at the bottom — tap to launch on the TV
 - One-time pairing with on-screen PIN
-- Volume up/down/mute (with live level feedback)
-- Channel up/down (where supported)
-- Power on/off
-- D-pad / navigation, Home, Back, Menu
-- Media playback controls
-- Optional: app launching, keyboard input, touchpad
 
 ## Technical Approach
-Uses the **Android TV Remote protocol v2** (same as the official Google TV app):
+Uses the **Android TV Remote protocol v2**:
 - Discovery: `_androidtvremote2._tcp.local`
-- Pairing: TLS on port 6467 with certificate exchange + 6-digit code
-- Control: mTLS on port 6466 with protobuf messages for key injection, volume, power, etc.
+- Pairing: TLS port 6467 + 6-digit code
+- Control: mTLS port 6466 (protobuf RemoteKeyInject, RemoteSetVolumeLevel, app links)
 
-### Recommended Starting Points
-Instead of implementing the protocol from scratch, base the work on existing open-source Kotlin implementations:
-- [theharisshah/androidremote](https://github.com/theharisshah/androidremote) — Clean modular structure (protocol module + Jetpack Compose UI). Excellent reference.
-- [sonalder-darlene/libremote-android-tv](https://github.com/sonalder-darlene/libremote-android-tv) — Lightweight, pure Kotlin protocol.
-- [tronikos/androidtvremote2](https://github.com/tronikos/androidtvremote2) — Mature Python reference (widely used, including Home Assistant).
+**App launching:** Send deep links or `market://launch?id=<package>` (e.g. `com.netflix.ninja`, `https://www.youtube.com`, `https://app.primevideo.com`).
 
-## Suggested Project Structure
-```
-app/                  # Jetpack Compose UI (Material 3)
-protocol/             # Pure Kotlin protocol implementation (pairing, control, protobuf)
-  src/main/proto/     # Remote message protobufs
-```
+### Strong references for the protocol implementation
+- [theharisshah/androidremote](https://github.com/theharisshah/androidremote) — Modular Kotlin (protocol + Compose). Best starting point.
+- [sonalder-darlene/libremote-android-tv](https://github.com/sonalder-darlene/libremote-android-tv)
+- [tronikos/androidtvremote2](https://github.com/tronikos/androidtvremote2)
 
-## Stack Recommendations
-- Language: Kotlin
-- UI: Jetpack Compose + Material 3
-- Networking: OkHttp / raw sockets + TLS (or coroutines)
-- Discovery: Android NSDManager
-- Security: Android Keystore for client certificates
-- Min SDK: 26+ (or 21 if you carefully handle TLS)
-- Build: Gradle Kotlin DSL + Version Catalogs
+## Current Status
+- Gradle project skeleton (Compose + Material 3)
+- MainActivity with remote UI layout matching the reference image (device dropdown, power/home/mute, D-pad, media, volume/channel, pinned apps)
+- DeviceDiscovery.kt stub using NsdManager
+- Permissions for network discovery
 
-## Getting Started
-1. Clone this repo
-2. Open in Android Studio
-3. Study one of the reference implementations above
-4. Implement discovery + pairing first, then key injection
+## Next Steps
+1. Implement full pairing + control channel (extract from theharisshah/androidremote or port the Python logic)
+2. Persist saved devices + selected device with DataStore
+3. Wire UI buttons to send keycodes (POWER=26, VOLUME_UP=24, CHANNEL_UP=166, etc.)
+4. Allow users to pin/unpin apps and store their launch URIs
+5. Live volume feedback and reconnect logic
 
-## Notes on Volume / Power / Channels
-- Volume and power work well once paired (device must have Android TV Remote Service).
-- Channel control depends on the TV/app (HDMI-CEC or specific keycodes).
-- Pure Chromecast (no Google TV OS) has more limited remote features; focus on Google TV / Android TV for full control.
-- For media casting itself, consider Google Cast SDK separately if needed.
+## Build
+Open in Android Studio, sync Gradle, run on a device on the same Wi-Fi as your Google TV / Chromecast with Google TV.
 
 ## License
-MIT (or your preference)
+MIT
