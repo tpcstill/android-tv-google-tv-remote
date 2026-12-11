@@ -1,45 +1,55 @@
 # Android TV / Google TV Remote
 
-Android app that turns your phone into a remote control for Chromecast with Google TV, Google TV, and Android TV devices.
+Two apps that turn your phone or browser into a remote control for Chromecast with Google TV, Google TV, and Android TV devices.
 
-**Layout reference:** The UI is designed to match the provided remote control mockup (device dropdown at top, central D-pad, volume/channel, pinned favorite apps at bottom).
+**Layout reference:** Both UIs follow the same remote mockup (device selector at top, central D-pad, volume/channel, pinned favorite apps at bottom).
 
-## Features
-- Automatic device discovery via NSD (`_androidtvremote2._tcp`)
-- Select and save devices (persist with DataStore)
-- Dropdown at top to switch between saved devices
+## Apps
+
+### 1. Android App (native)
+Located in the root of this repo.
+- Jetpack Compose UI
+- Direct protocol implementation (planned)
+- Open in Android Studio and run on a device on the same Wi-Fi as your TV
+
+### 2. Web App (browser)
+Located in the `web/` folder.
+- Runs a local Node.js server that speaks the Android TV Remote v2 protocol
+- Open any browser on the same network and use the remote UI
+- No install required on the controlling device (phone, laptop, tablet)
+
+## Features (both)
+- Device connection (IP entry; auto-discovery planned)
+- One-time pairing with on-screen 6-digit PIN
 - Volume, channel, power, D-pad, media controls
-- Pin favorite Google TV apps at the bottom — tap to launch on the TV
-- One-time pairing with on-screen PIN
+- Launch favorite apps (Netflix, YouTube, Prime Video, etc.)
+- Dropdown / selector for saved devices (planned)
 
 ## Technical Approach
-Uses the **Android TV Remote protocol v2**:
-- Discovery: `_androidtvremote2._tcp.local`
-- Pairing: TLS port 6467 + 6-digit code
-- Control: mTLS port 6466 (protobuf RemoteKeyInject, RemoteSetVolumeLevel, app links)
+Uses the **Android TV Remote protocol v2** (same as the official Google TV app):
+- Pairing: TLS on port 6467 + certificate exchange + 6-digit code
+- Control: mTLS on port 6466 with protobuf messages
+- App launching: deep links or `market://launch?id=<package>`
 
-**App launching:** Send deep links or `market://launch?id=<package>` (e.g. `com.netflix.ninja`, `https://www.youtube.com`, `https://app.primevideo.com`).
+Browsers cannot speak this protocol directly (raw TCP + client certificates), so the web version uses a small local Node.js backend.
 
-### Strong references for the protocol implementation
-- [theharisshah/androidremote](https://github.com/theharisshah/androidremote) — Modular Kotlin (protocol + Compose). Best starting point.
-- [sonalder-darlene/libremote-android-tv](https://github.com/sonalder-darlene/libremote-android-tv)
-- [tronikos/androidtvremote2](https://github.com/tronikos/androidtvremote2)
+### Protocol references
+- [theharisshah/androidremote](https://github.com/theharisshah/androidremote) — best Kotlin reference for the Android app
+- [louis49/androidtv-remote](https://github.com/louis49/androidtv-remote) — Node.js library used by the web server
+- [tronikos/androidtvremote2](https://github.com/tronikos/androidtvremote2) — Python reference
 
-## Current Status
-- Gradle project skeleton (Compose + Material 3)
-- MainActivity with remote UI layout matching the reference image (device dropdown, power/home/mute, D-pad, media, volume/channel, pinned apps)
-- DeviceDiscovery.kt stub using NsdManager
-- Permissions for network discovery
+## Running the Web App
+```bash
+cd web
+npm install
+npm start
+```
+Then open http://localhost:3000 (or http://<your-computer-ip>:3000 from another device on the LAN).
 
-## Next Steps
-1. Implement full pairing + control channel (extract from theharisshah/androidremote or port the Python logic)
-2. Persist saved devices + selected device with DataStore
-3. Wire UI buttons to send keycodes (POWER=26, VOLUME_UP=24, CHANNEL_UP=166, etc.)
-4. Allow users to pin/unpin apps and store their launch URIs
-5. Live volume feedback and reconnect logic
+Enter the IP of your Google TV / Chromecast with Google TV when prompted. The TV will show a pairing code the first time.
 
-## Build
-Open in Android Studio, sync Gradle, run on a device on the same Wi-Fi as your Google TV / Chromecast with Google TV.
+## Running the Android App
+Open the project root in Android Studio, sync Gradle, and run on a phone on the same network.
 
 ## License
 MIT
