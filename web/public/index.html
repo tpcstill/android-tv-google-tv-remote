@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TV Remote</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --surface: #1e1e1e;
+      --button: #2a2a2a;
+      --text: #fff;
+      --accent: #bb86fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .remote {
+      width: 100%;
+      max-width: 420px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .device-bar {
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #4caf50; }
+    .btn {
+      background: var(--button);
+      border: none;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn:hover { background: #3a3a3a; }
+    .row { display: flex; justify-content: space-around; align-items: center; }
+    .dpad {
+      width: 200px; height: 200px;
+      background: #2a2a2a;
+      border-radius: 50%;
+      margin: 0 auto;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dpad .ok {
+      width: 80px; height: 80px;
+      background: #3a3a3a;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold;
+    }
+    .arrow { position: absolute; font-size: 20px; cursor: pointer; }
+    .arrow.up { top: 12px; }
+    .arrow.down { bottom: 12px; }
+    .arrow.left { left: 12px; }
+    .arrow.right { right: 12px; }
+    .apps { display: flex; gap: 8px; justify-content: center; }
+    .app-btn { font-weight: bold; }
+    .netflix { color: #e50914; }
+    .youtube { color: #ff0000; }
+    .prime { color: #00a8e1; }
+    #status { font-size: 12px; color: #aaa; text-align: center; }
+    dialog { background: var(--surface); color: var(--text); border: none; border-radius: 16px; padding: 24px; }
+  </style>
+</head>
+<body>
+  <div class="remote">
+    <div class="device-bar" id="deviceBar">
+      <span class="status-dot"></span>
+      <span id="deviceName" style="flex:1">Select device</span>
+      <span>▼</span>
+    </div>
+
+    <div class="row">
+      <button class="btn" onclick="sendKey('KEYCODE_POWER')">Power</button>
+      <button class="btn" onclick="sendKey('KEYCODE_HOME')">Home</button>
+      <button class="btn" onclick="sendKey('KEYCODE_VOLUME_MUTE')">Mute</button>
+    </div>
+
+    <div class="dpad">
+      <div class="arrow up" onclick="sendKey('KEYCODE_DPAD_UP')">▲</div>
+      <div class="arrow down" onclick="sendKey('KEYCODE_DPAD_DOWN')">▼</div>
+      <div class="arrow left" onclick="sendKey('KEYCODE_DPAD_LEFT')">◀</div>
+      <div class="arrow right" onclick="sendKey('KEYCODE_DPAD_RIGHT')">▶</div>
+      <div class="ok" onclick="sendKey('KEYCODE_DPAD_CENTER')">OK</div>
+    </div>
+
+    <div class="row">
+      <button class="btn" onclick="sendKey('KEYCODE_BACK')">Back</button>
+      <button class="btn" onclick="sendKey('KEYCODE_MENU')">Exit</button>
+    </div>
+
+    <div class="row">
+      <button class="btn" onclick="sendKey('KEYCODE_MEDIA_PREVIOUS')">Prev</button>
+      <button class="btn" onclick="sendKey('KEYCODE_MEDIA_PLAY_PAUSE')">Play</button>
+      <button class="btn" onclick="sendKey('KEYCODE_MEDIA_NEXT')">Next</button>
+    </div>
+
+    <div class="row">
+      <div>
+        <button class="btn" onclick="sendKey('KEYCODE_VOLUME_UP')">+</button><br>
+        <small>VOL</small><br>
+        <button class="btn" onclick="sendKey('KEYCODE_VOLUME_DOWN')">-</button>
+      </div>
+      <div>
+        <button class="btn" onclick="sendKey('KEYCODE_CHANNEL_UP')">CH+</button><br>
+        <button class="btn" onclick="sendKey('KEYCODE_CHANNEL_DOWN')">CH-</button>
+      </div>
+    </div>
+
+    <div class="apps">
+      <button class="btn app-btn netflix" onclick="launchApp('market://launch?id=com.netflix.ninja')">Netflix</button>
+      <button class="btn app-btn youtube" onclick="launchApp('https://www.youtube.com')">YouTube</button>
+      <button class="btn app-btn prime" onclick="launchApp('https://app.primevideo.com')">Prime</button>
+    </div>
+
+    <div id="status">Not connected</div>
+  </div>
+
+  <dialog id="pairDialog">
+    <p>Enter the 6-digit code shown on your TV:</p>
+    <input id="pinInput" maxlength="6" style="font-size:24px; width:100%; text-align:center; margin:12px 0;" />
+    <button class="btn" onclick="submitPin()">Pair</button>
+  </dialog>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const statusEl = document.getElementById('status');
+    const deviceName = document.getElementById('deviceName');
+    const pairDialog = document.getElementById('pairDialog');
+
+    document.getElementById('deviceBar').onclick = () => {
+      const ip = prompt('Enter Google TV / Chromecast IP address:');
+      if (ip) {
+        deviceName.textContent = ip;
+        statusEl.textContent = 'Connecting...';
+        socket.emit('connect-device', { host: ip });
+      }
+    };
+
+    socket.on('pairing-required', () => {
+      pairDialog.showModal();
+    });
+
+    socket.on('connected', ({ host }) => {
+      statusEl.textContent = 'Connected to ' + host;
+      pairDialog.close();
+    });
+
+    socket.on('error', (msg) => {
+      statusEl.textContent = 'Error: ' + msg;
+    });
+
+    socket.on('state', (s) => {
+      // optional live volume/power display
+    });
+
+    function sendKey(name) {
+      socket.emit('key', name);
+    }
+
+    function launchApp(uri) {
+      socket.emit('launch-app', uri);
+    }
+
+    function submitPin() {
+      const code = document.getElementById('pinInput').value;
+      socket.emit('pairing-code', code);
+    }
+  </script>
+</body>
+</html>
