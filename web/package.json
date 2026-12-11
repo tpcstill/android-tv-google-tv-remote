@@ -1,0 +1,19 @@
+{
+  "name": "android-tv-google-tv-remote-web",
+  "version": "1.0.0",
+  "description": "Browser-based remote for Android TV / Google TV (local Node.js server + web UI)",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1",
+    "androidtv-remote": "^1.0.10"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
